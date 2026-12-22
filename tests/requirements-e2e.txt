@@ -1,0 +1,10 @@
+# Test tools: Selenium web suite, Appium mobile suite, Locust load test, security review (k6 is installed separately), installed into the backend venv:
+#   backend\.venv\Scripts\pip install -r tests\requirements-e2e.txt
+selenium>=4.25
+Appium-Python-Client>=4.0
+pytest>=8.0
+openpyxl>=3.1
+locust>=2.30
+# Security review scanners
+bandit>=1.8
+pip-audit>=2.7

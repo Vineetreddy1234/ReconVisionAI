@@ -1,0 +1,163 @@
+# ReconVision AI - continuous integration.
+#
+# Every push and pull request: backend tests, web + mobile type checks and tests, the Selenium end-to-end suite
+# and the security review (fails on any Critical finding).
+# Pushes to main, the weekly schedule and manual runs also: the Locust and k6 load tests (100 users, 1 minute).
+# On main, all HTML reports are published to GitHub Pages (Settings > Pages > Source: "GitHub Actions").
+# Excel versions of every report are attached to each run as artifacts.
+
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * 1" # Mondays 03:00 UTC: catches newly published dependency advisories
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.14"
+  NODE_VERSION: "24"
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: backend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ env.PYTHON_VERSION }}", cache: pip, cache-dependency-path: backend/requirements.txt }
+      - run: pip install -r requirements.txt
+      - run: pytest -q
+
+  frontend:
+    name: Web app (type check + build)
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci
+      - run: npm run build
+
+  mobile:
+    name: Mobile app (type check + tests)
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: mobile } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test -- --ci
+
+  web-e2e:
+    name: Web end-to-end (Selenium)
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ env.PYTHON_VERSION }}", cache: pip, cache-dependency-path: "backend/requirements.txt\ntests/requirements-e2e.txt" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: pip install -r backend/requirements.txt -r tests/requirements-e2e.txt
+      - run: npm ci
+        working-directory: frontend
+      - name: Face model (cached)
+        uses: actions/cache@v4
+        with: { path: backend/app/cv/models/face_recognition_sface_2021dec.onnx, key: "sface-${{ hashFiles('backend/app/cv/fetch_models.py') }}" }
+      - run: python -m app.cv.fetch_models
+        working-directory: backend
+      - name: Run the Selenium suite (headless Chrome; internet-dependent OSINT test skipped)
+        working-directory: tests/web_selenium
+        env: { E2E_HEADLESS: "1" }
+        run: pytest -m "not network"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: web-e2e-report, path: tests/web_selenium/reports/, if-no-files-found: ignore }
+
+  security:
+    name: Security review
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ env.PYTHON_VERSION }}", cache: pip, cache-dependency-path: "backend/requirements.txt\ntests/requirements-e2e.txt" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}" }
+      - run: pip install -r backend/requirements.txt -r tests/requirements-e2e.txt
+      - name: Install npm packages (npm audit and the dev/production check need them)
+        run: |
+          (cd frontend && npm ci --ignore-scripts)
+          (cd mobile && npm ci --ignore-scripts)
+      - name: Review (fails on any Critical finding)
+        working-directory: tests/security_review
+        run: python security_review.py --gate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: security-report, path: tests/security_review/reports/, if-no-files-found: ignore }
+
+  load-test:
+    name: Load test (100 users, 1 minute)
+    runs-on: ubuntu-latest
+    needs: backend
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.event_name != 'push')
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ env.PYTHON_VERSION }}", cache: pip, cache-dependency-path: "backend/requirements.txt\ntests/requirements-e2e.txt" }
+      - run: pip install -r backend/requirements.txt -r tests/requirements-e2e.txt
+      - uses: grafana/setup-k6-action@v1
+      - name: Locust
+        working-directory: tests/load_testing
+        run: python load_test.py --users 100 --duration 60
+      - name: k6
+        if: always()
+        working-directory: tests/load_testing/k6
+        run: python run_k6.py --users 100 --duration 1m
+      - name: Collect reports
+        if: always()
+        run: |
+          mkdir -p load-reports
+          cp tests/load_testing/reports/*.xlsx tests/load_testing/reports/*.html load-reports/ 2>/dev/null || true
+          cp tests/load_testing/k6/reports/*.xlsx tests/load_testing/k6/reports/*.md load-reports/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: load-test-report, path: load-reports/, if-no-files-found: ignore }
+
+  publish:
+    name: Publish reports to GitHub Pages
+    runs-on: ubuntu-latest
+    needs: [web-e2e, security, load-test]
+    if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ env.PYTHON_VERSION }}" }
+      - uses: actions/download-artifact@v4
+        with: { path: site }
+      - name: Keep the HTML pages (and screenshots) and build the index
+        run: |
+          find site -type f ! -name '*.html' ! -name '*.png' -delete
+          python tests/ci/build_report_site.py site
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - id: deploy
+        uses: actions/deploy-pages@v4

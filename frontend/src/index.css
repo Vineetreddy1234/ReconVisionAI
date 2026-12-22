@@ -1,0 +1,147 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+  /* Charcoal palette: near-black canvas, solid raised panels, hairline borders. */
+  --color-canvas: #0a0a0b;
+  --color-panel: #121214;
+  --color-surface: #17171a;
+  --color-surface-strong: #222226;
+  --color-line: #27272b;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply min-h-screen bg-canvas font-sans text-zinc-100 antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-zinc-300;
+  }
+
+  /* Browser autofill paints its own (light blue) background; keep fields on the app's colours. */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--color-zinc-100);
+    box-shadow: 0 0 0 1000px var(--color-panel) inset;
+    caret-color: var(--color-zinc-100);
+    transition: background-color 9999s ease-out 0s;
+  }
+}
+
+/* App scrollbars: thin, dark, no arrow buttons.
+   Chrome, Edge and Safari use these pseudo-elements (Chrome ignores them if the standard scrollbar-width or
+   scrollbar-color properties are set, and draws arrow buttons for those on Windows, so those are Firefox-only). */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #3f3f46;
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: #52525b;
+}
+
+/* Firefox, which has no pseudo-elements: the standard properties. */
+@supports (-moz-appearance: none) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #3f3f46 transparent;
+  }
+}
+
+@keyframes rv-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes rv-radar-sweep {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes rv-pulse-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 18px 2px rgba(16, 185, 129, 0.18);
+  }
+}
+
+@keyframes rv-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.rv-animate-in {
+  animation: rv-fade-up 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.rv-stagger-1 { animation-delay: 40ms; }
+.rv-stagger-2 { animation-delay: 90ms; }
+.rv-stagger-3 { animation-delay: 140ms; }
+.rv-stagger-4 { animation-delay: 190ms; }
+
+.rv-radar {
+  animation: rv-radar-sweep 1.8s linear infinite;
+}
+
+.rv-pulse-glow {
+  animation: rv-pulse-glow 2.6s ease-in-out infinite;
+}
+
+.rv-float {
+  animation: rv-float 3.2s ease-in-out infinite;
+}
+
+.rv-cyber-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
