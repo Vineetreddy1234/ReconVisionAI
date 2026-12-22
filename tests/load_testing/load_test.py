@@ -162,7 +162,7 @@ def seed(servers: Servers, count: int) -> None:
 def run(users: int, duration: int, spawn_rate: float, host: str) -> list[tuple[int, int]]:
     """Run the load; returns (second, active users) for the timeline."""
     global STARTED
-    environment = Environment(user_classes=[Investigator], host=host, events=events)
+    environment = Environment(user_classes=[Investigator], host=host, events=events, stop_timeout=2)
     runner = environment.create_local_runner()
     STARTED = time.monotonic()
     runner.start(users, spawn_rate=spawn_rate)
@@ -173,7 +173,7 @@ def run(users: int, duration: int, spawn_rate: float, host: str) -> list[tuple[i
         stats = environment.stats.total
         print(f"\r  {second + 1:>3}s  users {runner.user_count:>4}  requests {stats.num_requests:>7}  "
               f"failures {stats.num_failures:>5}  rps {stats.current_rps:>7.1f}", end="", flush=True)  # fmt: skip
-    runner.quit()
+    runner.greenlet.kill(block=False)
     print()
     return users_by_second
 

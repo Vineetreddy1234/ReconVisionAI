@@ -111,7 +111,7 @@ def test_overview_cards_and_next_steps(app: App, servers, step) -> None:
     for title in ("Description", "Where to go next", "Details"):
         app.card(title)
     app.see("No description.")
-    step("'Where to go next' > Images & Faces")
-    app.click("Images & Faces", scope=app.card("Where to go next"), exact=False)
+    step("'Where to go next' > Images & Face Detection")
+    app.click("Images & Face Detection", scope=app.card("Where to go next"), exact=False)
     app.card("Images")
     assert "tab=images" in app.driver.current_url

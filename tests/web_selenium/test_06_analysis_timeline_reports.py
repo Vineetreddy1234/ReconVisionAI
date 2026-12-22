@@ -33,15 +33,16 @@ def test_evidence_rebuild_and_filters(app: App, case, step) -> None:
 
 
 def test_correlations_and_graph_views(app: App, case, step) -> None:
-    """Correlations and Graph views open from the Analysis tab"""
+    """Correlations and Graph tabs open in the investigation workspace"""
     _, investigation = case
-    app.open_investigation(investigation["id"], "analysis")
-    step("Analysis views > Correlations")
-    app.click("Correlations", scope=app.find("//*[@role='tablist'][@aria-label='Analysis views']", "the analysis views"))
+    app.open_investigation(investigation["id"], "evidence")
+    tabs = app.find("//*[@role='tablist'][@aria-label='Investigation sections']", "the investigation sections")
+    step("Investigation sections > Correlations")
+    app.click("Correlations", scope=tabs)
     app.card("Correlations")
-    assert "view=correlations" in app.driver.current_url
-    step("Analysis views > Graph")
-    app.click("Graph", scope=app.find("//*[@role='tablist'][@aria-label='Analysis views']", "the analysis views"))
+    assert "tab=correlations" in app.driver.current_url
+    step("Investigation sections > Graph")
+    app.click("Graph", scope=tabs)
     graph = app.card("Investigation Graph")
     step("The graph shows the investigation's nodes")
     app.find("//*[@aria-label='Investigation graph canvas']", "the graph canvas", SLOW)

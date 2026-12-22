@@ -65,7 +65,7 @@ def stop(process: subprocess.Popen | None) -> None:
     if process is None or process.poll() is not None:
         return
     if IS_WINDOWS:
-        subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"], capture_output=True, check=False)
+        process.kill()
     else:
         import signal  # noqa: PLC0415
 

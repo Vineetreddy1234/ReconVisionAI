@@ -10,7 +10,7 @@ def test_new_account_sees_the_empty_dashboard(app: App, servers, step) -> None:
     step("Sign in with an account that has no investigations")
     app.sign_in(account.email, account.password)
     app.see(f"Welcome back, {account.first_name}")
-    app.see("An overview of your investigations.")
+    app.see("Multi-platform OSINT discovery")
     app.see("Start your first investigation")
     step("'New Investigation' opens the create form")
     app.click("New Investigation")
