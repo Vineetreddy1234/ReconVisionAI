@@ -40,7 +40,17 @@ jobs:
         uses: actions/cache@v4
         with: { path: backend/app/cv/models/face_recognition_sface_2021dec.onnx, key: "sface-${{ hashFiles('backend/app/cv/fetch_models.py') }}" }
       - run: python -m app.cv.fetch_models
-      - run: pytest -q
+      - run: |
+          set -o pipefail
+          pytest -q --tb=short | tee pytest.log
+      - name: Publish pytest failure summary
+        if: failure()
+        run: |
+          echo "### Backend pytest failures" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 60 pytest.log >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          grep -E "^(FAILED|ERROR) " pytest.log | head -n 10 | while read -r line; do echo "::error::$line"; done
 
   frontend:
     name: Web app (type check + build)
