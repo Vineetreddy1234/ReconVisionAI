@@ -34,6 +34,8 @@ class ImageStorage:
         return relative
 
     def path(self, relative: str) -> Path:
+        if not relative or relative.startswith(("/", "\\")) or (len(relative) >= 2 and relative[1] == ":"):
+            raise ValueError("path escapes the storage root")
         resolved = (self.root / relative).resolve()
         if not resolved.is_relative_to(self.root):
             raise ValueError("path escapes the storage root")
