@@ -22,7 +22,7 @@ export default function AppLayout() {
       <aside className="sticky top-0 z-10 flex items-center gap-2 border-b border-line bg-panel/95 px-3 py-2 backdrop-blur-lg md:fixed md:inset-y-0 md:left-0 md:w-64 md:flex-col md:items-stretch md:gap-0 md:border-r md:border-b-0 md:p-0">
         <NavLink to="/dashboard" className="group flex shrink-0 items-center gap-2.5 md:h-16 md:border-b md:border-line md:px-5">
           <span className="relative grid size-8 place-items-center rounded-lg border border-emerald-500/30 bg-emerald-500/10 transition-transform duration-300 group-hover:scale-105">
-            <img src="/logo.png" alt="" className="size-6 object-contain" />
+            <img src={`${import.meta.env.BASE_URL}logo.png`} alt="" className="size-6 object-contain" />
           </span>
           <div className="hidden sm:block">
             <span className="block text-sm font-semibold tracking-tight text-zinc-100">ReconVision AI</span>

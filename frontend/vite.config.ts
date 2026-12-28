@@ -30,6 +30,7 @@ function contentSecurityPolicy(apiBaseUrl: string): Plugin {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "VITE_");
   return {
+    base: env.VITE_BASE_PATH || "/",
     plugins: [react(), tailwindcss(), contentSecurityPolicy(env.VITE_API_BASE_URL || "http://localhost:8000")],
     server: { port: 5174, strictPort: true },
   };

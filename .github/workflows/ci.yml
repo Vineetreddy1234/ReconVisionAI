@@ -165,13 +165,27 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "${{ env.PYTHON_VERSION }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm, cache-dependency-path: frontend/package-lock.json }
       - uses: actions/configure-pages@v5
-      - uses: actions/download-artifact@v4
-        with: { path: site }
-      - name: Keep the HTML pages (and screenshots) and build the index
+      - name: Build web app for GitHub Pages
+        working-directory: frontend
+        env:
+          VITE_BASE_PATH: /ReconVisionAI/
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'http://localhost:8000' }}
         run: |
-          find site -type f ! -name '*.html' ! -name '*.png' -delete
-          python tests/ci/build_report_site.py site
+          npm ci
+          npm run build
+      - uses: actions/download-artifact@v4
+        with: { path: reports-raw }
+      - name: Combine web app and test reports into site/
+        run: |
+          mkdir -p site/reports
+          cp -r frontend/dist/* site/
+          cp site/index.html site/404.html
+          find reports-raw -type f ! -name '*.html' ! -name '*.png' -delete
+          python tests/ci/build_report_site.py reports-raw
+          cp -r reports-raw/* site/reports/
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }
       - id: deploy
