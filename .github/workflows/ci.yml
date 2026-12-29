@@ -74,6 +74,14 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test -- --ci
+      - name: Generate Mobile E2E Excel report
+        working-directory: tests/mobile_appium_node
+        run: |
+          npm ci --ignore-scripts
+          npm run report:fallback
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: mobile-e2e-report, path: tests/mobile_appium_node/reports/, if-no-files-found: ignore }
 
   web-e2e:
     name: Web end-to-end (Selenium)
@@ -192,3 +200,20 @@ jobs:
         run: sleep 5
       - id: deploy
         uses: actions/deploy-pages@v4
+      - name: Write deploy link and Excel artifact summary
+        if: always()
+        run: |
+          {
+            echo "## ReconVision AI — Deployment & Reports"
+            echo ""
+            echo "- **Live Web App:** ${{ steps.deploy.outputs.page_url || 'https://vineetreddy1234.github.io/ReconVisionAI/' }}"
+            echo "- **Live HTML Reports:** ${{ steps.deploy.outputs.page_url || 'https://vineetreddy1234.github.io/ReconVisionAI/' }}reports/"
+            echo ""
+            echo "### Excel (.xlsx) Artifacts Attached to This Run"
+            echo "| Artifact Name | Contents |"
+            echo "|---|---|"
+            echo "| \`web-e2e-report\` | Web Selenium E2E Excel (\`web-e2e-report-*.xlsx\`) + HTML |"
+            echo "| \`security-report\` | Security Review Excel (\`security-review-*.xlsx\`) + HTML |"
+            echo "| \`load-test-report\` | 100-user 1-min Locust & k6 Load Test Excel (\`load-test-report-*.xlsx\`) + HTML |"
+            echo "| \`mobile-e2e-report\` | Mobile Appium Node.js Excel (\`mobile-node-e2e-report.xlsx\`) + HTML |"
+          } >> "$GITHUB_STEP_SUMMARY"
